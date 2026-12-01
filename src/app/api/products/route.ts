@@ -41,7 +41,11 @@ export async function GET(request: Request) {
 
     const db = getDb();
     const [allProducts, allBarcodes, allBatches] = await Promise.all([
-      db.select().from(products).orderBy(asc(products.brandName)),
+      db
+        .select()
+        .from(products)
+        .where(eq(products.isActive, true))
+        .orderBy(asc(products.brandName)),
       db.select().from(productBarcodes).orderBy(asc(productBarcodes.unitMultiplier)),
       db.select().from(inventoryBatches).orderBy(asc(inventoryBatches.expiryDate)),
     ]);

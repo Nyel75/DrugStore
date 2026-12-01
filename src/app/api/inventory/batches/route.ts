@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { metric } from "@vercel/functions";
 import { getDb } from "@/db";
 import {
@@ -55,7 +55,14 @@ export async function GET(request: Request) {
       })
       .from(inventoryBatches)
       .innerJoin(products, eq(inventoryBatches.productId, products.id))
-      .where(productId ? eq(inventoryBatches.productId, productId) : undefined)
+      .where(
+        productId
+          ? and(
+              eq(inventoryBatches.productId, productId),
+              eq(products.isActive, true)
+            )
+          : eq(products.isActive, true)
+      )
       .orderBy(asc(inventoryBatches.expiryDate), desc(inventoryBatches.receivedAt));
 
     const recentAdjustments = await db

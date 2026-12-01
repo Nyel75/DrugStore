@@ -25,7 +25,11 @@ export async function GET() {
     const { start: thirtyDaysAgo } = getManilaDayRange(getManilaDateOffset(-29));
 
     const [allProducts, allBatches, recentSold] = await Promise.all([
-      db.select().from(products).orderBy(asc(products.brandName)),
+      db
+        .select()
+        .from(products)
+        .where(eq(products.isActive, true))
+        .orderBy(asc(products.brandName)),
       db.select().from(inventoryBatches).orderBy(asc(inventoryBatches.expiryDate)),
       db
         .select({

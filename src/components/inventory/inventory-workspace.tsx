@@ -102,6 +102,9 @@ export function InventoryWorkspace() {
   const [adjustmentsList, setAdjustmentsList] = useState<AdjustmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Add Medicine Modal
   const [addProdOpen, setAddProdOpen] = useState(false);
@@ -329,6 +332,31 @@ export function InventoryWorkspace() {
     await loadData();
   }
 
+  async function handleDeleteProduct() {
+    if (!deleteTarget) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/products/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.error ?? "Failed to delete medicine.");
+        setDeleteTarget(null);
+        return;
+      }
+      setSuccessMsg(json.message ?? `${deleteTarget.brandName} removed.`);
+      setDeleteTarget(null);
+      await loadData();
+    } catch {
+      setErrorMsg("Network error while deleting medicine.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const q = search.trim().toLowerCase();
   const filteredProducts = productsList.filter((p) => {
     if (!q) return true;
@@ -410,6 +438,12 @@ export function InventoryWorkspace() {
       {errorMsg ? (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           {errorMsg}
+        </div>
+      ) : null}
+
+      {successMsg ? (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+          {successMsg}
         </div>
       ) : null}
 
@@ -544,7 +578,7 @@ export function InventoryWorkspace() {
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right space-x-1">
+                        <TableCell className="text-right space-x-1 whitespace-nowrap">
                           <Button
                             type="button"
                             variant="outline"
@@ -571,6 +605,20 @@ export function InventoryWorkspace() {
                             className="h-7 text-xs"
                           >
                             + Stock
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setErrorMsg(null);
+                              setSuccessMsg(null);
+                              setDeleteTarget(p);
+                            }}
+                            className="h-7 text-xs border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Delete
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -1275,6 +1323,50 @@ export function InventoryWorkspace() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Medicine Confirmation Modal */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}
+      >
+        <DialogContent className="sm:max-w-md bg-white border-slate-200">
+          <DialogHeader>
+            <DialogTitle className="text-red-700 flex items-center gap-2">
+              <Trash2 className="h-5 w-5" />
+              Delete {deleteTarget?.brandName} ({deleteTarget?.dosage})?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 space-y-1.5 pt-1">
+              <span className="block">
+                This removes <strong>{deleteTarget?.brandName}</strong> from
+                the POS Counter and Inventory &amp; FEFO Batch Management.
+              </span>
+              <span className="block">
+                If this medicine has no past sales, it and its batches are
+                permanently deleted. If it appears on past BIR receipts, it will
+                be archived so historical sales records remain intact.
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleDeleteProduct()}
+              className="bg-[#DC2626] hover:bg-red-700 text-white"
+            >
+              {deleting ? "Deleting..." : "Confirm Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { metric } from "@vercel/functions";
 import { getDb } from "@/db";
-import { auditLogs, productBarcodes, products } from "@/db/schema";
+import {
+  auditLogs,
+  productBarcodes,
+  products,
+  returnItems,
+  transactionItems,
+} from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-utils";
 
@@ -117,5 +124,101 @@ export async function PATCH(
     return NextResponse.json({ product: updated });
   } catch (error) {
     return handleApiError(error, "PATCH /api/products/[id]");
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await requireAuth(["ADMIN", "PHARMACIST"]);
+    const { id } = await context.params;
+    const db = getDb();
+
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(products)
+        .where(eq(products.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new Error("NOT_FOUND: Product not found.");
+      }
+
+      const [txnRef, retRef] = await Promise.all([
+        tx
+          .select({ id: transactionItems.id })
+          .from(transactionItems)
+          .where(eq(transactionItems.productId, id))
+          .limit(1),
+        tx
+          .select({ id: returnItems.id })
+          .from(returnItems)
+          .where(eq(returnItems.productId, id))
+          .limit(1),
+      ]);
+
+      const hasHistory = txnRef.length > 0 || retRef.length > 0;
+
+      if (hasHistory) {
+        await tx
+          .update(products)
+          .set({ isActive: false, updatedAt: new Date() })
+          .where(eq(products.id, id));
+
+        await tx
+          .delete(productBarcodes)
+          .where(eq(productBarcodes.productId, id));
+
+        await tx.insert(auditLogs).values({
+          actorUserId: user.id,
+          action: "PRODUCT_ARCHIVED",
+          entityType: "product",
+          entityId: id,
+          summary: `Archived ${existing.brandName} (${existing.dosage}) — preserved sales history`,
+        });
+
+        return {
+          mode: "archived" as const,
+          brandName: existing.brandName,
+          dosage: existing.dosage,
+        };
+      }
+
+      await tx.delete(products).where(eq(products.id, id));
+
+      await tx.insert(auditLogs).values({
+        actorUserId: user.id,
+        action: "PRODUCT_DELETED",
+        entityType: "product",
+        entityId: id,
+        summary: `Deleted ${existing.brandName} (${existing.dosage}) from catalog`,
+      });
+
+      return {
+        mode: "deleted" as const,
+        brandName: existing.brandName,
+        dosage: existing.dosage,
+      };
+    });
+
+    metric("inventory.product_delete", 1, {
+      outcome: "success",
+      mode: result.mode,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      mode: result.mode,
+      message:
+        result.mode === "archived"
+          ? `${result.brandName} (${result.dosage}) was archived to preserve past BIR sales history.`
+          : `${result.brandName} (${result.dosage}) was deleted from the catalog.`,
+    });
+  } catch (error) {
+    metric("inventory.product_delete", 1, { outcome: "error" });
+    return handleApiError(error, "DELETE /api/products/[id]");
   }
 }
