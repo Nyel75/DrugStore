@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { sessions, users } from "@/db/schema";
@@ -80,12 +80,16 @@ export async function createSession(userId: string): Promise<void> {
     expiresAt,
   });
 
+  const reqHeaders = await headers();
+  const forwardedProto = reqHeaders.get("x-forwarded-proto");
+  const isHttps = forwardedProto === "https" || process.env.VERCEL === "1";
+
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     expires: expiresAt,
   });
 }
