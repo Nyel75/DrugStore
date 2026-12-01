@@ -406,9 +406,9 @@ export function InventoryWorkspace() {
               }));
               setStockInOpen(true);
             }}
-            className="bg-white border-slate-300 text-xs"
+            className="h-9 px-3.5 bg-white border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-medium"
           >
-            <PackagePlus className="h-4 w-4 mr-1.5 text-[#059669]" />
+            <PackagePlus className="h-3.5 w-3.5 mr-1.5 text-[#059669]" />
             Receive Delivery (Stock-In)
           </Button>
           <Button
@@ -417,9 +417,9 @@ export function InventoryWorkspace() {
               setErrorMsg(null);
               setAddProdOpen(true);
             }}
-            className="bg-[#059669] hover:bg-[#047857] text-white text-xs"
+            className="h-9 px-3.5 bg-[#059669] hover:bg-[#047857] text-white text-xs font-medium"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-3.5 w-3.5 mr-1.5" />
             Add Medicine
           </Button>
         </div>
@@ -578,48 +578,52 @@ export function InventoryWorkspace() {
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right space-x-1 whitespace-nowrap">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setBarcodeTarget(p)}
-                            className="h-7 text-xs"
-                          >
-                            <Barcode className="h-3 w-3 mr-1" />
-                            Barcodes
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setStockIn((prev) => ({
-                                ...prev,
-                                productId: p.id,
-                                costInput: String(p.costPrice),
-                                unitMultiplier: "1",
-                              }));
-                              setStockInOpen(true);
-                            }}
-                            className="h-7 text-xs"
-                          >
-                            + Stock
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setErrorMsg(null);
-                              setSuccessMsg(null);
-                              setDeleteTarget(p);
-                            }}
-                            className="h-7 text-xs border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
-                          >
-                            <Trash2 className="h-3 w-3 mr-1" />
-                            Delete
-                          </Button>
+                        <TableCell className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setBarcodeTarget(p)}
+                              className="h-8 px-2.5 text-xs font-medium bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                            >
+                              <Barcode className="h-3.5 w-3.5 mr-1 text-slate-500" />
+                              Barcodes
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setStockIn((prev) => ({
+                                  ...prev,
+                                  productId: p.id,
+                                  costInput: String(p.costPrice),
+                                  unitMultiplier: "1",
+                                }));
+                                setStockInOpen(true);
+                              }}
+                              className="h-8 px-2.5 text-xs font-medium bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                            >
+                              <Plus className="h-3.5 w-3.5 mr-1 text-[#059669]" />
+                              Stock
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              aria-label={`Delete ${p.brandName}`}
+                              title={`Delete ${p.brandName}`}
+                              onClick={() => {
+                                setErrorMsg(null);
+                                setSuccessMsg(null);
+                                setDeleteTarget(p);
+                              }}
+                              className="h-8 w-8 bg-white border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
@@ -725,9 +729,9 @@ export function InventoryWorkspace() {
                                   : "",
                             });
                           }}
-                          className="h-7 text-xs border-slate-300"
+                          className="h-8 px-2.5 text-xs font-medium bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
                         >
-                          <AlertTriangle className="h-3 w-3 mr-1 text-amber-600" />
+                          <AlertTriangle className="h-3.5 w-3.5 mr-1 text-amber-600" />
                           Adjust
                         </Button>
                       </TableCell>
