@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Deployment Workflow
+
+- Do **not** auto-deploy to Vercel after making changes.
+- Apply and verify changes locally first so the user can review them on `http://localhost:3000`.
+- Deploy to Vercel (`https://king-ds.vercel.app`) **only** when the user explicitly asks to deploy.
+
